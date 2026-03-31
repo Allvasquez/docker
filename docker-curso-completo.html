@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker — Curso Completo</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #2196f3;
+    --accent2: #00b4d8;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --docker: #1d63ed;
+    --docker-light: #4db8ff;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--docker);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .progress-bar-wrap {
+    background: var(--bg3);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--docker), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 6px;
+  }
+
+  .modules-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+
+  .modules-list::-webkit-scrollbar { width: 4px; }
+  .modules-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .module-btn {
+    width: 100%;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    text-align: left;
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+    position: relative;
+  }
+
+  .module-btn:hover { background: var(--bg3); color: var(--text); }
+
+  .module-btn.active {
+    background: rgba(33, 150, 243, 0.1);
+    color: var(--docker-light);
+    border-left-color: var(--docker);
+  }
+
+  .module-btn.completed { color: var(--green); }
+  .module-btn.completed .mod-num { background: var(--green); color: var(--bg); }
+
+  .mod-num {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    border-radius: 50%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 700;
+    transition: all 0.15s;
+  }
+
+  .module-btn.active .mod-num { background: var(--docker); border-color: var(--docker); color: #fff; }
+
+  .mod-title { flex: 1; line-height: 1.3; }
+  .mod-tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  /* MAIN CONTENT */
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(13,17,23,0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .breadcrumb {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .breadcrumb span { color: var(--docker-light); }
+
+  .nav-btns { display: flex; gap: 8px; }
+
+  .nav-btn {
+    padding: 7px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .nav-btn:hover { background: var(--bg3); border-color: var(--accent); }
+  .nav-btn.primary { background: var(--docker); border-color: var(--docker); color: #fff; }
+  .nav-btn.primary:hover { background: #1565c0; }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* CONTENT AREA */
+  .content { padding: 40px; max-width: 860px; margin: 0 auto; width: 100%; }
+
+  .module-page { display: none; }
+  .module-page.active { display: block; }
+
+  /* MODULE HERO */
+  .mod-hero {
+    margin-bottom: 36px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mod-hero-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--docker-light);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .mod-hero h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+
+  .mod-hero p {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 600px;
+  }
+
+  .mod-objectives {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .objective-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .objective-card::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+
+  /* SECTIONS */
+  .section { margin-bottom: 36px; }
+
+  .section h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section h2::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 20px;
+    background: var(--docker);
+    border-radius: 2px;
+  }
+
+  .section h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 20px 0 10px;
+    color: var(--docker-light);
+  }
+
+  .section p { margin-bottom: 12px; color: #c9d1d9; line-height: 1.8; }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .code-lang {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .code-lang::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: var(--muted); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  .code-content {
+    padding: 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre;
+  }
+
+  /* Syntax highlighting classes */
+  .k { color: #ff7b72; } /* keywords */
+  .s { color: #a5d6ff; } /* strings */
+  .c { color: #8b949e; font-style: italic; } /* comments */
+  .n { color: #ffa657; } /* names/flags */
+  .v { color: #79c0ff; } /* values */
+  .p { color: #e6edf3; } /* punctuation */
+  .cmd { color: #7ee787; } /* commands */
+  .arg { color: #cae8ff; } /* arguments */
+
+  /* TERMINAL SIMULATOR */
+  .terminal {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+
+  .terminal-header {
+    background: #161b22;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .term-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .term-dot.r { background: #ff5f57; }
+  .term-dot.y { background: #febc2e; }
+  .term-dot.g { background: #28c840; }
+  .term-title { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: 8px; }
+
+  .terminal-body { padding: 16px 20px; font-family: var(--mono); font-size: 13px; line-height: 1.9; }
+
+  .term-prompt { color: var(--green); }
+  .term-cmd { color: var(--text); }
+  .term-out { color: var(--muted); }
+  .term-success { color: var(--green); }
+  .term-error { color: var(--red); }
+  .term-info { color: var(--accent2); }
+
+  /* CALLOUTS */
+  .callout {
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    display: flex;
+    gap: 14px;
+    font-size: 14px;
+  }
+
+  .callout.tip { background: rgba(59, 185, 80, 0.08); border: 1px solid rgba(59, 185, 80, 0.2); }
+  .callout.warn { background: rgba(210, 153, 34, 0.08); border: 1px solid rgba(210, 153, 34, 0.2); }
+  .callout.info { background: rgba(33, 150, 243, 0.08); border: 1px solid rgba(33, 150, 243, 0.2); }
+  .callout.danger { background: rgba(248, 81, 73, 0.08); border: 1px solid rgba(248, 81, 73, 0.2); }
+
+  .callout-icon { font-size: 18px; flex-shrink: 0; line-height: 1.5; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 600; margin-bottom: 4px; }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.warn .callout-title { color: var(--yellow); }
+  .callout.info .callout-title { color: var(--accent2); }
+  .callout.danger .callout-title { color: var(--red); }
+  .callout p { margin: 0; color: var(--muted); }
+
+  /* COMPARISON TABLE */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+
+  .compare-table th {
+    background: var(--bg3);
+    padding: 10px 16px;
+    text-align: left;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    color: var(--docker-light);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .compare-table td {
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    color: #c9d1d9;
+    vertical-align: top;
+  }
+
+  .compare-table tr:hover td { background: var(--bg2); }
+
+  /* DIAGRAM SIMPLE */
+  .diagram-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin: 16px 0;
+    background: var(--bg2);
+    text-align: center;
+  }
+
+  /* QUIZ */
+  .quiz-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 36px;
+  }
+
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .quiz-icon {
+    width: 32px;
+    height: 32px;
+    background: rgba(188, 140, 255, 0.15);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    border: 1px solid rgba(188, 140, 255, 0.3);
+  }
+
+  .quiz-title { font-size: 16px; font-weight: 600; color: var(--purple); }
+
+  .quiz-q { margin-bottom: 20px; }
+  .quiz-q p { font-weight: 500; margin-bottom: 10px; color: var(--text); }
+
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+
+  .quiz-opt {
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+  }
+
+  .quiz-opt:hover { border-color: var(--purple); color: var(--purple); }
+  .quiz-opt.correct { border-color: var(--green); color: var(--green); background: rgba(59,185,80,0.08); }
+  .quiz-opt.wrong { border-color: var(--red); color: var(--red); background: rgba(248,81,73,0.08); }
+  .quiz-opt .opt-letter {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid currentColor;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-family: var(--mono); font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .quiz-feedback { margin-top: 12px; padding: 12px 16px; border-radius: 8px; font-size: 14px; display: none; }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: rgba(59,185,80,0.1); border: 1px solid rgba(59,185,80,0.3); color: var(--green); }
+  .quiz-feedback.wrong { background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3); color: var(--red); }
+
+  /* COMPLETE BTN */
+  .complete-btn {
+    width: 100%;
+    padding: 14px;
+    margin-top: 24px;
+    border-radius: 8px;
+    border: none;
+    background: var(--docker);
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .complete-btn:hover { background: #1565c0; transform: translateY(-1px); }
+  .complete-btn.done { background: var(--green); cursor: default; }
+  .complete-btn:disabled { cursor: default; transform: none; }
+
+  /* CHEAT SHEET CARDS */
+  .cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; margin: 16px 0; }
+
+  .cmd-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    transition: border-color 0.15s;
+  }
+
+  .cmd-card:hover { border-color: var(--docker); }
+
+  .cmd-card code {
+    display: block;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--green);
+    background: rgba(59,185,80,0.08);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .cmd-card p { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* DIAGRAM SVG */
+  .arch-diagram { margin: 20px 0; }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .badge.new { background: rgba(33,150,243,0.15); color: var(--accent2); border: 1px solid rgba(33,150,243,0.3); }
+  .badge.advanced { background: rgba(188,140,255,0.15); color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
+  .badge.practice { background: rgba(255,127,80,0.15); color: #ff7f50; border: 1px solid rgba(255,127,80,0.3); }
+
+  /* COMPLETION SCREEN */
+  .completion-screen {
+    text-align: center;
+    padding: 60px 40px;
+  }
+
+  .completion-icon { font-size: 64px; margin-bottom: 24px; }
+  .completion-screen h1 { font-size: 36px; margin-bottom: 12px; }
+  .completion-screen p { color: var(--muted); max-width: 500px; margin: 0 auto 24px; }
+
+  .cert-box {
+    background: var(--bg2);
+    border: 2px solid var(--docker);
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 500px;
+    margin: 0 auto 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cert-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--docker), var(--accent2), var(--purple));
+  }
+
+  .cert-title { font-size: 13px; font-family: var(--mono); color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .cert-name { font-size: 22px; font-weight: 700; color: var(--docker-light); margin-bottom: 4px; }
+  .cert-sub { font-size: 13px; color: var(--muted); }
+
+  .inline-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--accent2);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .sidebar { width: 220px; min-width: 220px; }
+    .content { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">🐳</div>
+        <div>
+          <div class="logo-text">Docker</div>
+          <div class="logo-sub">Curso Completo</div>
+        </div>
+      </div>
+      <div class="progress-label">
+        <span>Progreso</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="modules-list" id="modules-list">
+      <!-- Generated by JS -->
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+
+    <div class="topbar">
+      <div class="breadcrumb">docker <span>/</span> <span id="top-mod-name">Módulo 1</span></div>
+      <div class="nav-btns">
+        <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">← Anterior</button>
+        <button class="nav-btn primary" id="btn-next" onclick="navigate(1)">Siguiente →</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===================== MODULE 0: INTRO ===================== -->
+      <div class="module-page active" id="mod-0">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 01 — Fundamentos</div>
+          <h1>¿Qué es Docker?</h1>
+          <p>Entiende por qué Docker revolucionó el desarrollo de software y cómo funciona bajo el capó.</p>
+          <div class="mod-objectives">
+            <div class="objective-card">Qué es la virtualización por contenedores</div>
+            <div class="objective-card">Diferencia entre VM y contenedor</div>
+            <div class="objective-card">Arquitectura interna de Docker</div>
+            <div class="objective-card">Por qué usarlo en producción</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>El problema que Docker resuelve</h2>
+          <p>¿Alguna vez escuchaste la frase <em>"en mi máquina sí funciona"</em>? Ese es exactamente el problema que Docker elimina. Cuando desarrollas una aplicación, tu entorno local tiene versiones específicas de Java, Node, Python, librerías del sistema operativo... y el servidor de producción tiene versiones distintas. Resultado: fallos inesperados.</p>
+
+          <div class="callout info">
+            <div class="callout-icon">💡</div>
+            <div class="callout-body">
+              <div class="callout-title">Analogía perfecta</div>
+              <p>Docker funciona como un contenedor de barco. No importa qué hay adentro (ropa, electrónicos, alimentos) — el contenedor siempre tiene las mismas dimensiones y se maneja igual. Los puertos, grúas y barcos no necesitan saber el contenido, solo manipular el contenedor estándar.</p>
+            </div>
+          </div>
+
+          <h3>VM vs Contenedor</h3>
+
+          <div class="diagram-box">
+            <svg width="100%" viewBox="0 0 700 280" style="max-width:700px">
+              <!-- VM side -->
+              <rect x="20" y="20" width="300" height="250" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+              <text x="170" y="45" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="12">MÁQUINA VIRTUAL</text>
+
+              <rect x="40" y="60" width="120" height="40" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="100" y="84" text-anchor="middle" fill="#79c0ff" font-family="JetBrains Mono,monospace" font-size="11">App A</text>
+              <rect x="180" y="60" width="120" height="40" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="240" y="84" text-anchor="middle" fill="#79c0ff" font-family="JetBrains Mono,monospace" font-size="11">App B</text>
+
+              <rect x="40" y="108" width="120" height="30" rx="4" fill="#2d333b" stroke="#30363d"/>
+              <text x="100" y="127" text-anchor="middle" fill="#e6edf3" font-family="JetBrains Mono,monospace" font-size="10">Guest OS</text>
+              <rect x="180" y="108" width="120" height="30" rx="4" fill="#2d333b" stroke="#30363d"/>
+              <text x="240" y="127" text-anchor="middle" fill="#e6edf3" font-family="JetBrains Mono,monospace" font-size="10">Guest OS</text>
+
+              <rect x="40" y="146" width="260" height="30" rx="4" fill="#1d63ed" stroke="#1d63ed"/>
+              <text x="170" y="165" text-anchor="middle" fill="#fff" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Hypervisor</text>
+
+              <rect x="40" y="184" width="260" height="30" rx="4" fill="#3fb950" stroke="#3fb950"/>
+              <text x="170" y="203" text-anchor="middle" fill="#000" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Host OS</text>
+
+              <rect x="40" y="222" width="260" height="30" rx="4" fill="#8b949e" stroke="#8b949e"/>
+              <text x="170" y="241" text-anchor="middle" fill="#fff" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Infraestructura</text>
+
+              <text x="170" y="278" text-anchor="middle" fill="#f85149" font-family="JetBrains Mono,monospace" font-size="11">~GB por VM | Lento</text>
+
+              <!-- Docker side -->
+              <rect x="380" y="20" width="300" height="250" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+              <text x="530" y="45" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="12">DOCKER</text>
+
+              <rect x="400" y="60" width="120" height="40" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="460" y="78" text-anchor="middle" fill="#79c0ff" font-family="JetBrains Mono,monospace" font-size="11">App A</text>
+              <text x="460" y="92" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="9">+ libs</text>
+              <rect x="540" y="60" width="120" height="40" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="600" y="78" text-anchor="middle" fill="#79c0ff" font-family="JetBrains Mono,monospace" font-size="11">App B</text>
+              <text x="600" y="92" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="9">+ libs</text>
+
+              <rect x="400" y="108" width="260" height="30" rx="4" fill="#1d63ed" stroke="#1d63ed"/>
+              <text x="530" y="127" text-anchor="middle" fill="#fff" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Docker Engine</text>
+
+              <rect x="400" y="146" width="260" height="30" rx="4" fill="#3fb950" stroke="#3fb950"/>
+              <text x="530" y="165" text-anchor="middle" fill="#000" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Host OS</text>
+
+              <rect x="400" y="184" width="260" height="30" rx="4" fill="#8b949e" stroke="#8b949e"/>
+              <text x="530" y="203" text-anchor="middle" fill="#fff" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Infraestructura</text>
+
+              <text x="530" y="278" text-anchor="middle" fill="#3fb950" font-family="JetBrains Mono,monospace" font-size="11">~MB por container | Rápido</text>
+            </svg>
+          </div>
+
+          <table class="compare-table">
+            <tr><th>Característica</th><th>Máquina Virtual</th><th>Contenedor Docker</th></tr>
+            <tr><td>Tamaño</td><td>Gigabytes (GB)</td><td>Megabytes (MB)</td></tr>
+            <tr><td>Arranque</td><td>Minutos</td><td>Segundos / Milisegundos</td></tr>
+            <tr><td>OS propio</td><td>Sí (Guest OS completo)</td><td>No (comparte el kernel)</td></tr>
+            <tr><td>Aislamiento</td><td>Completo (hardware)</td><td>Proceso (namespaces)</td></tr>
+            <tr><td>Portabilidad</td><td>Media</td><td>Total</td></tr>
+            <tr><td>Recursos</td><td>Dedicados (pesados)</td><td>Compartidos (eficientes)</td></tr>
+          </table>
+        </div>
+
+        <div class="section">
+          <h2>Arquitectura de Docker</h2>
+          <p>Docker usa una arquitectura cliente-servidor. El cliente habla con el <span class="inline-code">Docker daemon</span> (dockerd) que hace el trabajo pesado: construir imágenes, correr contenedores, gestionar redes y volúmenes.</p>
+
+          <div class="diagram-box">
+            <svg width="100%" viewBox="0 0 680 200" style="max-width:680px">
+              <!-- Client -->
+              <rect x="20" y="40" width="160" height="120" rx="10" fill="#161b22" stroke="#30363d"/>
+              <text x="100" y="68" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="11">DOCKER CLIENT</text>
+              <rect x="40" y="80" width="120" height="24" rx="4" fill="#21262d"/>
+              <text x="100" y="96" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono,monospace" font-size="11">docker build</text>
+              <rect x="40" y="110" width="120" height="24" rx="4" fill="#21262d"/>
+              <text x="100" y="126" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono,monospace" font-size="11">docker pull</text>
+              <rect x="40" y="140" width="120" height="24" rx="4" fill="#21262d"/>
+              <text x="100" y="156" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono,monospace" font-size="11">docker run</text>
+
+              <!-- Arrow -->
+              <line x1="182" y1="100" x2="240" y2="100" stroke="#30363d" stroke-width="1.5" marker-end="url(#arr2)"/>
+              <text x="211" y="93" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="10">REST API</text>
+
+              <defs>
+                <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M2 1L8 5L2 9" fill="none" stroke="#30363d" stroke-width="1.5"/>
+                </marker>
+                <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M2 1L8 5L2 9" fill="none" stroke="#30363d" stroke-width="1.5"/>
+                </marker>
+              </defs>
+
+              <!-- Daemon -->
+              <rect x="242" y="20" width="200" height="160" rx="10" fill="#161b22" stroke="#1d63ed" stroke-width="1.5"/>
+              <text x="342" y="45" text-anchor="middle" fill="#4db8ff" font-family="JetBrains Mono,monospace" font-size="11">DOCKER DAEMON</text>
+              <rect x="262" y="55" width="80" height="36" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="302" y="77" text-anchor="middle" fill="#e6edf3" font-family="JetBrains Mono,monospace" font-size="10">Imágenes</text>
+              <rect x="352" y="55" width="80" height="36" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="392" y="77" text-anchor="middle" fill="#e6edf3" font-family="JetBrains Mono,monospace" font-size="10">Contenedores</text>
+              <rect x="262" y="100" width="80" height="36" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="302" y="122" text-anchor="middle" fill="#e6edf3" font-family="JetBrains Mono,monospace" font-size="10">Redes</text>
+              <rect x="352" y="100" width="80" height="36" rx="6" fill="#21262d" stroke="#30363d"/>
+              <text x="392" y="122" text-anchor="middle" fill="#e6edf3" font-family="JetBrains Mono,monospace" font-size="10">Volúmenes</text>
+              <text x="342" y="160" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="10">dockerd</text>
+
+              <!-- Arrow -->
+              <line x1="444" y1="100" x2="500" y2="100" stroke="#30363d" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+              <!-- Registry -->
+              <rect x="502" y="40" width="160" height="120" rx="10" fill="#161b22" stroke="#30363d"/>
+              <text x="582" y="68" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="11">REGISTRY</text>
+              <rect x="522" y="80" width="120" height="24" rx="4" fill="#1d63ed"/>
+              <text x="582" y="96" text-anchor="middle" fill="#fff" font-family="JetBrains Mono,monospace" font-size="10" font-weight="700">Docker Hub</text>
+              <rect x="522" y="110" width="120" height="24" rx="4" fill="#21262d"/>
+              <text x="582" y="126" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="10">ECR / GCR</text>
+              <rect x="522" y="140" width="120" height="24" rx="4" fill="#21262d"/>
+              <text x="582" y="156" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="10">Privado</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Conceptos clave</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card">
+              <code>📦  Imagen (Image)</code>
+              <p>Plantilla inmutable de solo lectura. Es el "molde" del que se crean contenedores. Se define con un Dockerfile.</p>
+            </div>
+            <div class="cmd-card">
+              <code>🏃  Contenedor (Container)</code>
+              <p>Instancia en ejecución de una imagen. Es mutable, aislado, y puede ser iniciado, detenido y eliminado.</p>
+            </div>
+            <div class="cmd-card">
+              <code>📄  Dockerfile</code>
+              <p>Archivo de texto con instrucciones para construir una imagen. Es el "código fuente" de tu imagen.</p>
+            </div>
+            <div class="cmd-card">
+              <code>🏪  Registry</code>
+              <p>Repositorio de imágenes. Docker Hub es el público por defecto. Puedes tener uno privado.</p>
+            </div>
+            <div class="cmd-card">
+              <code>💾  Volume</code>
+              <p>Mecanismo para persistir datos fuera del contenedor. Los datos en el container se pierden al eliminarlo.</p>
+            </div>
+            <div class="cmd-card">
+              <code>🌐  Network</code>
+              <p>Red virtual para que los contenedores se comuniquen entre sí y con el mundo exterior.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-header">
+            <div class="quiz-icon">⚡</div>
+            <div class="quiz-title">Mini Quiz — Módulo 1</div>
+          </div>
+          <div class="quiz-q" id="qq-0-0">
+            <p>¿Cuál es la principal ventaja de un contenedor Docker sobre una máquina virtual?</p>
+            <div class="quiz-options">
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-0-0', 'Los contenedores SÍ tienen aislamiento, pero a nivel de proceso, no de hardware.')">
+                <div class="opt-letter">A</div> No tiene aislamiento entre aplicaciones
+              </div>
+              <div class="quiz-opt" onclick="answer(this, true, 'qq-0-0', '¡Correcto! Los contenedores son mucho más ligeros porque comparten el kernel del OS anfitrión, arrancando en segundos y ocupando solo MB.')">
+                <div class="opt-letter">B</div> Es más ligero y arranca más rápido porque comparte el kernel del OS
+              </div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-0-0', 'Las VMs pueden ser más seguras en aislamiento, pero los contenedores también tienen buenas garantías de seguridad.')">
+                <div class="opt-letter">C</div> Es más seguro porque tiene su propio OS completo
+              </div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-0-0', 'Docker no requiere Windows ni ningún OS específico; corre en Linux, Mac y Windows.')">
+                <div class="opt-letter">D</div> Solo funciona en Windows Server
+              </div>
+            </div>
+            <div class="quiz-feedback" id="fb-qq-0-0"></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-0" onclick="completeModule(0)">
+          ✓ Marcar módulo como completado
+        </button>
+      </div>
+
+      <!-- ===================== MODULE 1: INSTALACIÓN ===================== -->
+      <div class="module-page" id="mod-1">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 02 — Setup</div>
+          <h1>Instalación y primeros comandos</h1>
+          <p>Instala Docker en tu sistema y ejecuta tu primer contenedor en minutos.</p>
+          <div class="mod-objectives">
+            <div class="objective-card">Instalar Docker Engine en Linux/Mac</div>
+            <div class="objective-card">Verificar la instalación</div>
+            <div class="objective-card">Correr tu primer contenedor</div>
+            <div class="objective-card">Comandos esenciales de gestión</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Instalación en Ubuntu/Debian</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Ubuntu 22.04+</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># 1. Actualizar paquetes e instalar dependencias</span>
+<span class="cmd">sudo apt-get update</span>
+<span class="cmd">sudo apt-get install</span> <span class="n">-y</span> ca-certificates curl gnupg lsb-release
+
+<span class="c"># 2. Agregar la clave GPG oficial de Docker</span>
+<span class="cmd">sudo mkdir -p</span> /etc/apt/keyrings
+<span class="cmd">curl -fsSL</span> https://download.docker.com/linux/ubuntu/gpg <span class="p">|</span> \
+  <span class="cmd">sudo gpg --dearmor -o</span> /etc/apt/keyrings/docker.gpg
+
+<span class="c"># 3. Agregar el repositorio de Docker</span>
+<span class="cmd">echo</span> <span class="s">"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+  https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable"</span> <span class="p">|</span> \
+  <span class="cmd">sudo tee</span> /etc/apt/sources.list.d/docker.list <span class="n">> /dev/null</span>
+
+<span class="c"># 4. Instalar Docker Engine</span>
+<span class="cmd">sudo apt-get update</span>
+<span class="cmd">sudo apt-get install</span> <span class="n">-y</span> docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+<span class="c"># 5. Agregar tu usuario al grupo docker (evita usar sudo siempre)</span>
+<span class="cmd">sudo usermod -aG docker</span> $USER
+<span class="cmd">newgrp</span> docker</div>
+          </div>
+
+          <h3>Instalación en macOS</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — macOS</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Opción 1: Docker Desktop (recomendado, incluye GUI)</span>
+<span class="c"># Descarga desde: https://www.docker.com/products/docker-desktop/</span>
+
+<span class="c"># Opción 2: via Homebrew</span>
+<span class="cmd">brew install</span> --cask docker</div>
+          </div>
+
+          <h3>Verificar instalación</h3>
+          <div class="terminal">
+            <div class="terminal-header">
+              <div class="term-dot r"></div>
+              <div class="term-dot y"></div>
+              <div class="term-dot g"></div>
+              <div class="term-title">terminal</div>
+            </div>
+            <div class="terminal-body">
+<span class="term-prompt">$ </span><span class="term-cmd">docker --version</span>
+<span class="term-out">Docker version 26.1.0, build a7289da</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker info</span>
+<span class="term-out">Client: Docker Engine - Community
+ Version:    26.1.0
+ Context:    default
+ Debug Mode: false
+ ...</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker run hello-world</span>
+<span class="term-success">Hello from Docker!
+This message shows that your installation appears to be working correctly.</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Tu primer contenedor real</h2>
+          <p>Vamos a correr un servidor web Nginx en segundos, sin instalar nada más:</p>
+
+          <div class="terminal">
+            <div class="terminal-header">
+              <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+              <div class="term-title">primer contenedor</div>
+            </div>
+            <div class="terminal-body">
+<span class="term-prompt">$ </span><span class="term-cmd">docker run -d -p 8080:80 --name mi-nginx nginx</span>
+
+<span class="term-info">Unable to find image 'nginx:latest' locally
+latest: Pulling from library/nginx
+...</span>
+<span class="term-success">a3f7a28b901f3b45c2cbcd7e9f982f45f0a8d3db2b8e1c0f6a2d4e1b0c3e9f2</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker ps</span>
+<span class="term-out">CONTAINER ID   IMAGE   COMMAND                  STATUS        PORTS                  NAMES
+a3f7a28b901f   nginx   "/docker-entrypoint.…"   Up 3 seconds  0.0.0.0:8080->80/tcp   mi-nginx</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">curl localhost:8080</span>
+<span class="term-success">&lt;!DOCTYPE html&gt;&lt;html&gt;...Welcome to nginx!...</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker stop mi-nginx</span>
+<span class="term-out">mi-nginx</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker rm mi-nginx</span>
+<span class="term-out">mi-nginx</span></div>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-icon">💡</div>
+            <div class="callout-body">
+              <div class="callout-title">Entendiendo el comando</div>
+              <p><strong>docker run</strong>: crea y arranca el contenedor<br>
+              <strong>-d</strong>: modo detached (en segundo plano)<br>
+              <strong>-p 8080:80</strong>: mapea puerto 8080 del host → 80 del contenedor<br>
+              <strong>--name</strong>: nombre personalizado<br>
+              <strong>nginx</strong>: nombre de la imagen</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Comandos esenciales</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker ps</code><p>Lista contenedores en ejecución. Agrega <span class="inline-code">-a</span> para ver todos (incluidos detenidos).</p></div>
+            <div class="cmd-card"><code>docker images</code><p>Lista todas las imágenes descargadas en tu máquina local.</p></div>
+            <div class="cmd-card"><code>docker pull nginx:alpine</code><p>Descarga una imagen del registry sin ejecutarla.</p></div>
+            <div class="cmd-card"><code>docker stop &lt;id|nombre&gt;</code><p>Detiene un contenedor en ejecución gracefully (señal SIGTERM).</p></div>
+            <div class="cmd-card"><code>docker rm &lt;id|nombre&gt;</code><p>Elimina un contenedor detenido. Con <span class="inline-code">-f</span> lo fuerza aunque esté corriendo.</p></div>
+            <div class="cmd-card"><code>docker rmi &lt;imagen&gt;</code><p>Elimina una imagen del sistema. No se puede eliminar si hay contenedores usándola.</p></div>
+            <div class="cmd-card"><code>docker logs -f &lt;nombre&gt;</code><p>Ve los logs del contenedor en tiempo real (<span class="inline-code">-f</span> = follow).</p></div>
+            <div class="cmd-card"><code>docker exec -it &lt;nombre&gt; bash</code><p>Entra al contenedor en modo interactivo con una shell. Usa <span class="inline-code">sh</span> si no tiene bash.</p></div>
+            <div class="cmd-card"><code>docker inspect &lt;nombre&gt;</code><p>Devuelve información detallada en JSON sobre un contenedor o imagen.</p></div>
+            <div class="cmd-card"><code>docker stats</code><p>Monitoreo en tiempo real de CPU, RAM y red de todos los contenedores.</p></div>
+            <div class="cmd-card"><code>docker system prune</code><p>Limpieza general: elimina contenedores detenidos, imágenes sin usar, redes y caché.</p></div>
+            <div class="cmd-card"><code>docker run --rm -it ubuntu bash</code><p>Corre un contenedor interactivo y lo elimina automáticamente al salir.</p></div>
+          </div>
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-header"><div class="quiz-icon">⚡</div><div class="quiz-title">Mini Quiz — Módulo 2</div></div>
+          <div class="quiz-q" id="qq-1-0">
+            <p>¿Qué hace el flag <span class="inline-code">-p 3000:8080</span> en un <span class="inline-code">docker run</span>?</p>
+            <div class="quiz-options">
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-1-0', 'Es al revés: host:contenedor.')"><div class="opt-letter">A</div> Mapea el puerto 8080 del host al puerto 3000 del contenedor</div>
+              <div class="quiz-opt" onclick="answer(this, true, 'qq-1-0', '¡Correcto! El formato es -p HOST_PORT:CONTAINER_PORT. Accedes desde localhost:3000 y Docker redirige al puerto 8080 del contenedor.')"><div class="opt-letter">B</div> Mapea el puerto 3000 del host al puerto 8080 del contenedor</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-1-0', 'Los puertos de la opción son 3000 y 8080, no 80.')"><div class="opt-letter">C</div> Abre el puerto 80 del contenedor</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-1-0', 'El flag -p sí crea un mapeo de puertos, no es solo documentación.')"><div class="opt-letter">D</div> Solo documenta los puertos, no los mapea</div>
+            </div>
+            <div class="quiz-feedback" id="fb-qq-1-0"></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-1" onclick="completeModule(1)">✓ Marcar módulo como completado</button>
+      </div>
+
+      <!-- ===================== MODULE 2: DOCKERFILE ===================== -->
+      <div class="module-page" id="mod-2">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 03 — Imágenes</div>
+          <h1>Dockerfile — Construye tus imágenes</h1>
+          <p>Aprende a crear imágenes Docker personalizadas con Dockerfile, desde un simple script hasta una app Spring Boot.</p>
+          <div class="mod-objectives">
+            <div class="objective-card">Instrucciones del Dockerfile</div>
+            <div class="objective-card">Multi-stage builds</div>
+            <div class="objective-card">Optimización de capas</div>
+            <div class="objective-card">Imagen para Spring Boot</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Anatomía de un Dockerfile</h2>
+          <p>Un Dockerfile es un archivo de texto que define, capa por capa, cómo construir una imagen. Cada instrucción genera una <em>capa</em> inmutable que se cachea.</p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">Dockerfile — Estructura básica</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># 1. FROM: Imagen base (siempre la primera instrucción)</span>
+<span class="k">FROM</span> <span class="v">ubuntu:22.04</span>
+
+<span class="c"># 2. LABEL: Metadatos (autor, versión, etc.)</span>
+<span class="k">LABEL</span> <span class="n">maintainer</span>=<span class="s">"tu@email.com"</span> <span class="n">version</span>=<span class="s">"1.0"</span>
+
+<span class="c"># 3. RUN: Ejecuta comandos durante el BUILD (crea capas)</span>
+<span class="k">RUN</span> apt-get update && apt-get install -y curl && \
+    rm -rf /var/lib/apt/lists/*
+
+<span class="c"># 4. WORKDIR: Directorio de trabajo dentro del contenedor</span>
+<span class="k">WORKDIR</span> <span class="v">/app</span>
+
+<span class="c"># 5. COPY: Copia archivos del host al contenedor</span>
+<span class="k">COPY</span> <span class="v">./src ./src</span>
+<span class="k">COPY</span> <span class="v">package.json .</span>
+
+<span class="c"># 6. ENV: Variables de entorno</span>
+<span class="k">ENV</span> <span class="n">NODE_ENV</span>=<span class="v">production</span> \
+    <span class="n">PORT</span>=<span class="v">3000</span>
+
+<span class="c"># 7. ARG: Variables solo disponibles durante el build</span>
+<span class="k">ARG</span> <span class="n">BUILD_VERSION</span>=<span class="v">latest</span>
+
+<span class="c"># 8. EXPOSE: Documenta el puerto (NO lo publica automáticamente)</span>
+<span class="k">EXPOSE</span> <span class="v">3000</span>
+
+<span class="c"># 9. VOLUME: Monta un volumen en ese path</span>
+<span class="k">VOLUME</span> <span class="v">["/data"]</span>
+
+<span class="c"># 10. CMD: Comando por defecto al iniciar el contenedor (reemplazable)</span>
+<span class="k">CMD</span> <span class="v">["node", "server.js"]</span>
+
+<span class="c"># ENTRYPOINT: Similar a CMD pero más rígido (no se reemplaza fácilmente)</span>
+<span class="c"># ENTRYPOINT ["java", "-jar", "app.jar"]</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Ejemplo: App Node.js simple</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">Dockerfile — Node.js</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="k">FROM</span> <span class="v">node:20-alpine</span>
+
+<span class="k">WORKDIR</span> <span class="v">/app</span>
+
+<span class="c"># Copiamos package.json PRIMERO para aprovechar la caché de capas</span>
+<span class="c"># Si solo cambia el código fuente, esta capa no se reconstruye</span>
+<span class="k">COPY</span> <span class="v">package*.json ./</span>
+<span class="k">RUN</span> npm ci <span class="n">--only=production</span>
+
+<span class="c"># Ahora copiamos el resto del código</span>
+<span class="k">COPY</span> <span class="v">. .</span>
+
+<span class="c"># Crear usuario no-root (buena práctica de seguridad)</span>
+<span class="k">RUN</span> addgroup <span class="n">-S</span> appgroup && adduser <span class="n">-S</span> appuser <span class="n">-G</span> appgroup
+<span class="k">USER</span> <span class="v">appuser</span>
+
+<span class="k">EXPOSE</span> <span class="v">3000</span>
+<span class="k">CMD</span> <span class="v">["node", "index.js"]</span></div>
+          </div>
+
+          <div class="terminal">
+            <div class="terminal-header">
+              <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+              <div class="term-title">construir y correr</div>
+            </div>
+            <div class="terminal-body">
+<span class="term-prompt">$ </span><span class="term-cmd">docker build -t mi-app:1.0 .</span>
+<span class="term-info">Sending build context to Docker daemon  42kB
+Step 1/7 : FROM node:20-alpine
+Step 2/7 : WORKDIR /app
+ ---> Using cache
+Step 3/7 : COPY package*.json ./
+ ---> Using cache
+Step 4/7 : RUN npm ci --only=production
+...
+Successfully built c8f3e2a1b4d0
+Successfully tagged mi-app:1.0</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker run -d -p 3000:3000 mi-app:1.0</span>
+<span class="term-success">f9c2a3b1e4d0...</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Multi-Stage Build — Para Spring Boot 🚀</h2>
+          <p>El multi-stage build te permite usar una imagen para compilar y otra más pequeña para ejecutar. Perfecto para proyectos Java/Maven como tu LingoPlay.</p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">Dockerfile — Spring Boot (Multi-Stage)</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># ===== ETAPA 1: BUILD =====</span>
+<span class="c"># Imagen pesada con Maven + JDK para compilar</span>
+<span class="k">FROM</span> <span class="v">maven:3.9.6-eclipse-temurin-21</span> <span class="k">AS</span> <span class="n">builder</span>
+
+<span class="k">WORKDIR</span> <span class="v">/build</span>
+
+<span class="c"># Copiar el pom.xml primero (cachear dependencias Maven)</span>
+<span class="k">COPY</span> <span class="v">pom.xml .</span>
+<span class="k">RUN</span> mvn dependency:go-offline <span class="n">-B</span>
+
+<span class="c"># Copiar el código fuente y construir el JAR</span>
+<span class="k">COPY</span> <span class="v">src ./src</span>
+<span class="k">RUN</span> mvn package <span class="n">-DskipTests -B</span>
+
+<span class="c"># ===== ETAPA 2: RUNTIME =====</span>
+<span class="c"># Imagen pequeña solo con JRE para ejecutar</span>
+<span class="k">FROM</span> <span class="v">eclipse-temurin:21-jre-alpine</span> <span class="k">AS</span> <span class="n">runtime</span>
+
+<span class="k">WORKDIR</span> <span class="v">/app</span>
+
+<span class="c"># Copiar SOLO el JAR de la etapa anterior</span>
+<span class="k">COPY</span> <span class="n">--from=builder</span> <span class="v">/build/target/*.jar app.jar</span>
+
+<span class="c"># Variables de entorno configurables</span>
+<span class="k">ENV</span> <span class="n">SPRING_PROFILES_ACTIVE</span>=<span class="v">prod</span>
+<span class="k">ENV</span> <span class="n">JAVA_OPTS</span>=<span class="s">"-Xms256m -Xmx512m"</span>
+
+<span class="k">EXPOSE</span> <span class="v">8080</span>
+
+<span class="c"># Healthcheck para que Docker sepa si la app está lista</span>
+<span class="k">HEALTHCHECK</span> <span class="n">--interval=30s --timeout=10s --retries=3</span> \
+    <span class="k">CMD</span> wget <span class="n">-qO-</span> http://localhost:8080/actuator/health <span class="p">|| exit 1</span>
+
+<span class="k">ENTRYPOINT</span> <span class="v">["sh", "-c", "java $JAVA_OPTS -jar app.jar"]</span></div>
+          </div>
+
+          <div class="callout tip">
+            <div class="callout-icon">🚀</div>
+            <div class="callout-body">
+              <div class="callout-title">Resultado del Multi-Stage Build</div>
+              <p>La imagen con Maven+JDK pesa ~600MB. La imagen final solo con JRE pesa ~100MB. ¡Un 83% menos! Esto se nota mucho en producción y en las descargas del registry.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Buenas prácticas en Dockerfile</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>✅  Ordena las capas por frecuencia de cambio</code><p>Pon las instrucciones que cambian menos frecuentemente al inicio (FROM, RUN apt-get) y las que cambian seguido al final (COPY src).</p></div>
+            <div class="cmd-card"><code>✅  Combina RUN commands</code><p>Cada RUN crea una capa. Combínalos con &amp;&amp; para reducir capas y limpiar caché en el mismo paso.</p></div>
+            <div class="cmd-card"><code>✅  Usa .dockerignore</code><p>Como .gitignore pero para Docker. Excluye node_modules, .git, target/, logs para que el contexto de build sea pequeño.</p></div>
+            <div class="cmd-card"><code>✅  Usa imágenes Alpine</code><p>Las versiones alpine (ej: node:20-alpine) son mínimas (~5MB). Úsalas en producción para reducir superficie de ataque.</p></div>
+            <div class="cmd-card"><code>✅  No corras como root</code><p>Crea un usuario con adduser y usa USER para ejecutar la app. Si el contenedor es comprometido, el daño es limitado.</p></div>
+            <div class="cmd-card"><code>✅  Pinea versiones específicas</code><p>Usa FROM node:20.11.1-alpine en lugar de node:latest. Garantiza reproducibilidad y evita sorpresas.</p></div>
+          </div>
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-header"><div class="quiz-icon">⚡</div><div class="quiz-title">Mini Quiz — Módulo 3</div></div>
+          <div class="quiz-q" id="qq-2-0">
+            <p>¿Por qué se copia el <span class="inline-code">package.json</span> ANTES que el resto del código en el Dockerfile?</p>
+            <div class="quiz-options">
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-2-0', 'No es una convención obligatoria, es una optimización deliberada.')"><div class="opt-letter">A</div> Es una convención que no tiene impacto real en el rendimiento</div>
+              <div class="quiz-opt" onclick="answer(this, true, 'qq-2-0', '¡Perfecto! Docker cachea cada capa. Si el package.json no cambió, reutiliza la capa de npm install sin tener que re-descargar todas las dependencias.')"><div class="opt-letter">B</div> Para aprovechar el caché de capas: si el código cambia pero las dependencias no, Docker no reinstala todo</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-2-0', 'npm install funciona igual si se copia en cualquier orden.')"><div class="opt-letter">C</div> Porque npm install solo funciona si package.json está en /</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-2-0', 'No afecta la seguridad, afecta la performance del build.')"><div class="opt-letter">D</div> Por seguridad para que las dependencias no accedan al código</div>
+            </div>
+            <div class="quiz-feedback" id="fb-qq-2-0"></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-2" onclick="completeModule(2)">✓ Marcar módulo como completado</button>
+      </div>
+
+      <!-- ===================== MODULE 3: VOLUMES ===================== -->
+      <div class="module-page" id="mod-3">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 04 — Persistencia</div>
+          <h1>Volúmenes — Persiste tus datos</h1>
+          <p>Los contenedores son efímeros. Aprende a persistir datos con volúmenes para bases de datos y archivos importantes.</p>
+          <div class="mod-objectives">
+            <div class="objective-card">Tipos de montajes en Docker</div>
+            <div class="objective-card">Named volumes vs bind mounts</div>
+            <div class="objective-card">MySQL con volumen persistente</div>
+            <div class="objective-card">Gestión de volúmenes</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>¿Por qué necesitamos volúmenes?</h2>
+          <p>Por defecto, los datos dentro de un contenedor son <strong>efímeros</strong>: cuando eliminas el contenedor, los datos desaparecen. Esto es un problema para bases de datos, uploads de usuarios, logs, etc.</p>
+
+          <div class="callout danger">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-body">
+              <div class="callout-title">Sin volúmenes pierdes los datos</div>
+              <p><span class="inline-code">docker rm mi-mysql</span> → ¡adiós a toda la base de datos! Los volúmenes solucionan esto almacenando los datos fuera del contenedor.</p>
+            </div>
+          </div>
+
+          <h3>Tres tipos de montajes</h3>
+          <div class="diagram-box">
+            <svg width="100%" viewBox="0 0 680 200" style="max-width:680px">
+              <!-- Volume -->
+              <rect x="20" y="20" width="190" height="160" rx="10" fill="#161b22" stroke="#1d63ed" stroke-width="1.5"/>
+              <text x="115" y="50" text-anchor="middle" fill="#4db8ff" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">Named Volume</text>
+              <text x="115" y="70" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="10">Docker gestiona el path</text>
+              <rect x="40" y="85" width="150" height="70" rx="6" fill="#0d1117" stroke="#30363d"/>
+              <text x="115" y="108" text-anchor="middle" fill="#3fb950" font-family="JetBrains Mono,monospace" font-size="11">/var/lib/docker/</text>
+              <text x="115" y="124" text-anchor="middle" fill="#3fb950" font-family="JetBrains Mono,monospace" font-size="11">volumes/mi-vol/</text>
+              <text x="115" y="145" text-anchor="middle" fill="#7ee787" font-family="JetBrains Mono,monospace" font-size="10">✓ Recomendado producción</text>
+
+              <!-- Bind Mount -->
+              <rect x="245" y="20" width="190" height="160" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5"/>
+              <text x="340" y="50" text-anchor="middle" fill="#e3b341" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">Bind Mount</text>
+              <text x="340" y="70" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="10">Tú defines el path</text>
+              <rect x="265" y="85" width="150" height="70" rx="6" fill="#0d1117" stroke="#30363d"/>
+              <text x="340" y="108" text-anchor="middle" fill="#e3b341" font-family="JetBrains Mono,monospace" font-size="11">/home/usuario/</text>
+              <text x="340" y="124" text-anchor="middle" fill="#e3b341" font-family="JetBrains Mono,monospace" font-size="11">mi-proyecto/data</text>
+              <text x="340" y="145" text-anchor="middle" fill="#e3b341" font-family="JetBrains Mono,monospace" font-size="10">✓ Ideal desarrollo</text>
+
+              <!-- tmpfs -->
+              <rect x="470" y="20" width="190" height="160" rx="10" fill="#161b22" stroke="#bc8cff" stroke-width="1.5"/>
+              <text x="565" y="50" text-anchor="middle" fill="#bc8cff" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">tmpfs Mount</text>
+              <text x="565" y="70" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono,monospace" font-size="10">Solo en memoria RAM</text>
+              <rect x="490" y="85" width="150" height="70" rx="6" fill="#0d1117" stroke="#30363d"/>
+              <text x="565" y="108" text-anchor="middle" fill="#bc8cff" font-family="JetBrains Mono,monospace" font-size="11">RAM del host</text>
+              <text x="565" y="124" text-anchor="middle" fill="#bc8cff" font-family="JetBrains Mono,monospace" font-size="11">(sin disco)</text>
+              <text x="565" y="145" text-anchor="middle" fill="#bc8cff" font-family="JetBrains Mono,monospace" font-size="10">✓ Datos sensibles/temp</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Named Volumes — El enfoque recomendado</h2>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Named Volume con MySQL</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Crear un volumen nombrado</span>
+<span class="cmd">docker volume create</span> mysql-data
+
+<span class="c"># Correr MySQL con el volumen montado en /var/lib/mysql</span>
+<span class="cmd">docker run -d</span> \
+  <span class="n">--name</span> mi-mysql \
+  <span class="n">-e</span> MYSQL_ROOT_PASSWORD=<span class="s">secreto</span> \
+  <span class="n">-e</span> MYSQL_DATABASE=<span class="s">lingoplay_db</span> \
+  <span class="n">-e</span> MYSQL_USER=<span class="s">lingo_user</span> \
+  <span class="n">-e</span> MYSQL_PASSWORD=<span class="s">lingo_pass</span> \
+  <span class="n">-p</span> 3306:3306 \
+  <span class="n">-v</span> mysql-data:/var/lib/mysql \
+  mysql:8.0
+
+<span class="c"># Verificar que el volumen existe y está montado</span>
+<span class="cmd">docker volume ls</span>
+<span class="cmd">docker volume inspect</span> mysql-data</div>
+          </div>
+
+          <div class="terminal">
+            <div class="terminal-header">
+              <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+              <div class="term-title">verificando persistencia</div>
+            </div>
+            <div class="terminal-body">
+<span class="term-prompt">$ </span><span class="term-cmd">docker volume inspect mysql-data</span>
+<span class="term-out">[
+  {
+    "Name": "mysql-data",
+    "Driver": "local",
+    "Mountpoint": "/var/lib/docker/volumes/mysql-data/_data",
+    "CreatedAt": "2024-11-15T10:30:00Z"
+  }
+]</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker rm -f mi-mysql</span>
+<span class="term-out">mi-mysql</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker run -d --name mi-mysql -v mysql-data:/var/lib/mysql mysql:8.0</span>
+<span class="term-info">Recreando el contenedor...</span>
+<span class="term-success">✓ Los datos de la base de datos siguen intactos!</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Bind Mounts — Ideal para desarrollo</h2>
+          <p>Los bind mounts sincronizan un directorio de tu máquina con el contenedor en tiempo real. Perfectos para ver cambios de código sin reconstruir la imagen.</p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Bind Mount para desarrollo</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Montar directorio local $(pwd) en /app del contenedor</span>
+<span class="c"># Cambios en tu código se reflejan instantáneamente</span>
+<span class="cmd">docker run -d</span> \
+  <span class="n">--name</span> dev-server \
+  <span class="n">-p</span> 3000:3000 \
+  <span class="n">-v</span> $(pwd):/app \
+  <span class="n">-v</span> /app/node_modules \
+  node:20-alpine sh <span class="n">-c</span> <span class="s">"npm install && npm run dev"</span>
+
+<span class="c"># En Windows (usa rutas absolutas)</span>
+<span class="cmd">docker run -d -v</span> C:\proyectos\mi-app:/app node:20-alpine</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Gestión de volúmenes</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker volume create mi-vol</code><p>Crea un volumen nombrado gestionado por Docker.</p></div>
+            <div class="cmd-card"><code>docker volume ls</code><p>Lista todos los volúmenes existentes en el sistema.</p></div>
+            <div class="cmd-card"><code>docker volume inspect mi-vol</code><p>Información detallada: path en disco, driver, fecha de creación.</p></div>
+            <div class="cmd-card"><code>docker volume rm mi-vol</code><p>Elimina un volumen. Solo funciona si ningún contenedor lo está usando.</p></div>
+            <div class="cmd-card"><code>docker volume prune</code><p>Elimina todos los volúmenes que no están siendo usados por ningún contenedor.</p></div>
+            <div class="cmd-card"><code>docker run -v mi-vol:/data ...</code><p>Monta el volumen en el path /data dentro del contenedor.</p></div>
+          </div>
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-header"><div class="quiz-icon">⚡</div><div class="quiz-title">Mini Quiz — Módulo 4</div></div>
+          <div class="quiz-q" id="qq-3-0">
+            <p>Tienes una base de datos MySQL en Docker y haces <span class="inline-code">docker rm mi-mysql</span>. ¿Qué pasa con los datos si usabas un Named Volume?</p>
+            <div class="quiz-options">
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-3-0', 'Los datos se pierden SOLO si no usas volúmenes. Con Named Volume están a salvo.')"><div class="opt-letter">A</div> Los datos se pierden para siempre</div>
+              <div class="quiz-opt" onclick="answer(this, true, 'qq-3-0', '¡Exacto! El Named Volume existe independientemente del contenedor. Al crear un nuevo contenedor con -v mismo-volumen:/var/lib/mysql, los datos vuelven intactos.')"><div class="opt-letter">B</div> Los datos persisten en el volumen; el contenedor se borra pero el volumen no</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-3-0', 'No se hace ningún backup automático, los datos simplemente quedan en el volumen.')"><div class="opt-letter">C</div> Docker hace un backup automático antes de borrar</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-3-0', 'docker rm elimina el contenedor, no te lo impide aunque tenga volumen.')"><div class="opt-letter">D</div> Docker impide borrarlo porque tiene un volumen montado</div>
+            </div>
+            <div class="quiz-feedback" id="fb-qq-3-0"></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-3" onclick="completeModule(3)">✓ Marcar módulo como completado</button>
+      </div>
+
+      <!-- ===================== MODULE 4: NETWORKS ===================== -->
+      <div class="module-page" id="mod-4">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 05 — Redes</div>
+          <h1>Docker Networks — Conecta contenedores</h1>
+          <p>Aprende cómo los contenedores se comunican entre sí de forma aislada y segura.</p>
+          <div class="mod-objectives">
+            <div class="objective-card">Tipos de redes en Docker</div>
+            <div class="objective-card">Crear redes personalizadas</div>
+            <div class="objective-card">Comunicación por nombre de contenedor</div>
+            <div class="objective-card">Conectar app + base de datos</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Tipos de redes Docker</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>bridge (por defecto)</code><p>Red virtual privada. Los contenedores pueden comunicarse entre sí si están en la misma red bridge. La red <span class="inline-code">docker0</span> es la default.</p></div>
+            <div class="cmd-card"><code>host</code><p>El contenedor comparte la red del host directamente. No hay aislamiento de red. Solo en Linux.</p></div>
+            <div class="cmd-card"><code>none</code><p>Sin red. El contenedor está completamente aislado. Útil para tareas de procesamiento sin acceso a red.</p></div>
+            <div class="cmd-card"><code>overlay</code><p>Para comunicar contenedores en múltiples hosts. Usado en Docker Swarm / Kubernetes.</p></div>
+          </div>
+
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-body">
+              <div class="callout-title">La red bridge por defecto tiene limitaciones</div>
+              <p>En la red bridge default, los contenedores NO se pueden comunicar por nombre, solo por IP. Crea siempre una <strong>red personalizada</strong> para tus proyectos.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Redes personalizadas — La forma correcta</h2>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Crear red y conectar contenedores</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Crear una red personalizada</span>
+<span class="cmd">docker network create</span> lingoplay-net
+
+<span class="c"># Correr MySQL en esa red</span>
+<span class="cmd">docker run -d</span> \
+  <span class="n">--name</span> mysql-db \
+  <span class="n">--network</span> lingoplay-net \
+  <span class="n">-e</span> MYSQL_ROOT_PASSWORD=secret \
+  <span class="n">-e</span> MYSQL_DATABASE=lingoplay_db \
+  <span class="n">-v</span> mysql-data:/var/lib/mysql \
+  mysql:8.0
+
+<span class="c"># Correr la app Spring Boot en la MISMA red</span>
+<span class="c"># Puede conectarse a mysql-db POR NOMBRE (no necesita la IP)</span>
+<span class="cmd">docker run -d</span> \
+  <span class="n">--name</span> lingoplay-api \
+  <span class="n">--network</span> lingoplay-net \
+  <span class="n">-p</span> 8080:8080 \
+  <span class="n">-e</span> SPRING_DATASOURCE_URL=<span class="s">"jdbc:mysql://mysql-db:3306/lingoplay_db"</span> \
+  <span class="n">-e</span> SPRING_DATASOURCE_USERNAME=<span class="s">root</span> \
+  <span class="n">-e</span> SPRING_DATASOURCE_PASSWORD=<span class="s">secret</span> \
+  lingoplay:latest
+
+<span class="c"># ¡El contenedor lingoplay-api puede hacer ping a mysql-db por nombre!</span></div>
+          </div>
+
+          <div class="terminal">
+            <div class="terminal-header">
+              <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+              <div class="term-title">verificar comunicación</div>
+            </div>
+            <div class="terminal-body">
+<span class="term-prompt">$ </span><span class="term-cmd">docker network inspect lingoplay-net</span>
+<span class="term-out">[{
+  "Name": "lingoplay-net",
+  "Containers": {
+    "abc123": { "Name": "mysql-db",     "IPv4Address": "172.20.0.2/16" },
+    "def456": { "Name": "lingoplay-api","IPv4Address": "172.20.0.3/16" }
+  }
+}]</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker exec lingoplay-api ping -c 2 mysql-db</span>
+<span class="term-success">PING mysql-db (172.20.0.2): 56 data bytes
+64 bytes from 172.20.0.2: icmp_seq=0 ttl=64 time=0.12 ms
+64 bytes from 172.20.0.2: icmp_seq=1 ttl=64 time=0.09 ms</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Comandos de red</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker network ls</code><p>Lista todas las redes (bridge, host, none + las personalizadas).</p></div>
+            <div class="cmd-card"><code>docker network create mi-red</code><p>Crea una red bridge personalizada con DNS automático entre contenedores.</p></div>
+            <div class="cmd-card"><code>docker network inspect mi-red</code><p>Detalles de la red: contenedores conectados, IPs asignadas, configuración.</p></div>
+            <div class="cmd-card"><code>docker network connect mi-red container1</code><p>Conecta un contenedor ya existente a una red (puede estar en múltiples redes).</p></div>
+            <div class="cmd-card"><code>docker network disconnect mi-red container1</code><p>Desconecta un contenedor de una red específica.</p></div>
+            <div class="cmd-card"><code>docker network rm mi-red</code><p>Elimina una red. Falla si hay contenedores conectados a ella.</p></div>
+          </div>
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-header"><div class="quiz-icon">⚡</div><div class="quiz-title">Mini Quiz — Módulo 5</div></div>
+          <div class="quiz-q" id="qq-4-0">
+            <p>Tienes dos contenedores: <span class="inline-code">api</span> y <span class="inline-code">db</span>, ambos en una red personalizada llamada <span class="inline-code">app-net</span>. ¿Cómo se conecta <span class="inline-code">api</span> a <span class="inline-code">db</span>?</p>
+            <div class="quiz-options">
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-4-0', 'La IP de los contenedores puede cambiar. Siempre usa el nombre del contenedor en redes personalizadas.')"><div class="opt-letter">A</div> Usando la IP interna (ej: 172.20.0.2) porque Docker no tiene DNS</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-4-0', 'localhost en un contenedor apunta al propio contenedor, no a otros.')"><div class="opt-letter">B</div> Usando localhost:5432 dentro del contenedor api</div>
+              <div class="quiz-opt" onclick="answer(this, true, 'qq-4-0', '¡Exacto! Las redes personalizadas incluyen un servidor DNS interno. Puedes usar el nombre del contenedor como hostname: jdbc:mysql://db:3306/miapp')"><div class="opt-letter">C</div> Usando el nombre del contenedor (db) como hostname gracias al DNS interno</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-4-0', 'La IP del host funciona pero es mala práctica; usar nombres de contenedor es la forma correcta.')"><div class="opt-letter">D</div> Usando la IP del host con el puerto mapeado</div>
+            </div>
+            <div class="quiz-feedback" id="fb-qq-4-0"></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-4" onclick="completeModule(4)">✓ Marcar módulo como completado</button>
+      </div>
+
+      <!-- ===================== MODULE 5: DOCKER COMPOSE ===================== -->
+      <div class="module-page" id="mod-5">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 06 — Orquestación</div>
+          <h1>Docker Compose — Multi-contenedor</h1>
+          <p>Define y levanta aplicaciones multi-contenedor con un solo archivo YAML. El estándar para desarrollo local.</p>
+          <div class="mod-objectives">
+            <div class="objective-card">Sintaxis del docker-compose.yml</div>
+            <div class="objective-card">Servicios, redes y volúmenes</div>
+            <div class="objective-card">Variables de entorno y .env</div>
+            <div class="objective-card">Compose para LingoPlay</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>¿Por qué Docker Compose?</h2>
+          <p>En lugar de correr múltiples comandos <span class="inline-code">docker run</span> con muchas flags, Docker Compose te permite definir toda tu stack en un archivo <span class="inline-code">docker-compose.yml</span> y levantarla con un solo comando.</p>
+
+          <div class="callout info">
+            <div class="callout-icon">💡</div>
+            <div class="callout-body">
+              <div class="callout-title">docker compose vs docker-compose</div>
+              <p>Desde Docker Compose v2 (incluido en Docker Engine), el comando es <span class="inline-code">docker compose</span> (sin guión). La versión v1 (<span class="inline-code">docker-compose</span>) está en desuso.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Ejemplo: Stack completo de LingoPlay 🎮</h2>
+          <p>Vamos a definir el Eureka Server, el API Gateway, el servicio de juego y MySQL en un solo archivo:</p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">docker-compose.yml — LingoPlay</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="v">version</span>: <span class="s">'3.9'</span>
+
+<span class="k">services</span>:
+
+  <span class="c"># ——— Base de datos ———</span>
+  <span class="n">mysql</span>:
+    <span class="k">image</span>: mysql:8.0
+    <span class="k">container_name</span>: lingoplay-mysql
+    <span class="k">environment</span>:
+      MYSQL_ROOT_PASSWORD: <span class="s">${DB_ROOT_PASSWORD}</span>
+      MYSQL_DATABASE: <span class="s">lingoplay_db</span>
+      MYSQL_USER: <span class="s">${DB_USER}</span>
+      MYSQL_PASSWORD: <span class="s">${DB_PASSWORD}</span>
+    <span class="k">volumes</span>:
+      - mysql-data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    <span class="k">networks</span>:
+      - lingoplay-net
+    <span class="k">healthcheck</span>:
+      test: [<span class="s">"CMD"</span>, <span class="s">"mysqladmin"</span>, <span class="s">"ping"</span>, <span class="s">"-h"</span>, <span class="s">"localhost"</span>]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  <span class="c"># ——— Eureka Service Discovery ———</span>
+  <span class="n">eureka</span>:
+    <span class="k">build</span>:
+      context: ./eureka-server
+      dockerfile: Dockerfile
+    <span class="k">container_name</span>: lingoplay-eureka
+    <span class="k">ports</span>:
+      - <span class="s">"8761:8761"</span>
+    <span class="k">environment</span>:
+      SPRING_PROFILES_ACTIVE: docker
+    <span class="k">networks</span>:
+      - lingoplay-net
+    <span class="k">healthcheck</span>:
+      test: [<span class="s">"CMD"</span>, <span class="s">"wget"</span>, <span class="s">"-qO-"</span>, <span class="s">"http://localhost:8761/actuator/health"</span>]
+      interval: 30s
+      retries: 5
+
+  <span class="c"># ——— API Gateway ———</span>
+  <span class="n">gateway</span>:
+    <span class="k">build</span>: ./api-gateway
+    <span class="k">container_name</span>: lingoplay-gateway
+    <span class="k">ports</span>:
+      - <span class="s">"8080:8080"</span>
+    <span class="k">environment</span>:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    <span class="k">depends_on</span>:
+      eureka:
+        condition: service_healthy
+    <span class="k">networks</span>:
+      - lingoplay-net
+
+  <span class="c"># ——— Game Service ———</span>
+  <span class="n">game-service</span>:
+    <span class="k">build</span>: ./game-service
+    <span class="k">container_name</span>: lingoplay-game
+    <span class="k">environment</span>:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/lingoplay_db
+      SPRING_DATASOURCE_USERNAME: <span class="s">${DB_USER}</span>
+      SPRING_DATASOURCE_PASSWORD: <span class="s">${DB_PASSWORD}</span>
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    <span class="k">depends_on</span>:
+      mysql:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    <span class="k">networks</span>:
+      - lingoplay-net
+
+  <span class="c"># ——— Auth Service ———</span>
+  <span class="n">auth-service</span>:
+    <span class="k">build</span>: ./auth-service
+    <span class="k">container_name</span>: lingoplay-auth
+    <span class="k">environment</span>:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/lingoplay_db
+      SPRING_DATASOURCE_USERNAME: <span class="s">${DB_USER}</span>
+      SPRING_DATASOURCE_PASSWORD: <span class="s">${DB_PASSWORD}</span>
+      JWT_SECRET: <span class="s">${JWT_SECRET}</span>
+      GOOGLE_CLIENT_ID: <span class="s">${GOOGLE_CLIENT_ID}</span>
+    <span class="k">depends_on</span>:
+      mysql:
+        condition: service_healthy
+    <span class="k">networks</span>:
+      - lingoplay-net
+
+<span class="c"># ——— Volúmenes declarados ———</span>
+<span class="k">volumes</span>:
+  mysql-data:
+    driver: local
+
+<span class="c"># ——— Red compartida ———</span>
+<span class="k">networks</span>:
+  lingoplay-net:
+    driver: bridge</div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">.env — Variables de entorno</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># .env — ¡Nunca subas este archivo a Git!</span>
+<span class="c"># Agrégalo a .gitignore</span>
+
+<span class="n">DB_ROOT_PASSWORD</span>=<span class="v">mi_root_secreto</span>
+<span class="n">DB_USER</span>=<span class="v">lingo_user</span>
+<span class="n">DB_PASSWORD</span>=<span class="v">lingo_pass_2024</span>
+<span class="n">JWT_SECRET</span>=<span class="v">mi_jwt_super_secreto_de_256_bits</span>
+<span class="n">GOOGLE_CLIENT_ID</span>=<span class="v">tu-client-id.apps.googleusercontent.com</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Comandos Docker Compose</h2>
+          <div class="terminal">
+            <div class="terminal-header">
+              <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+              <div class="term-title">docker compose — comandos principales</div>
+            </div>
+            <div class="terminal-body">
+<span class="term-prompt">$ </span><span class="term-cmd">docker compose up -d</span>
+<span class="term-info">Creating network "lingoplay-net"
+Creating volume "mysql-data"
+Creating lingoplay-mysql  ... done
+Creating lingoplay-eureka ... done
+Creating lingoplay-gateway ... done</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker compose ps</span>
+<span class="term-out">NAME               SERVICE      STATUS    PORTS
+lingoplay-mysql    mysql        running   3306/tcp
+lingoplay-eureka   eureka       running   0.0.0.0:8761->8761/tcp
+lingoplay-gateway  gateway      running   0.0.0.0:8080->8080/tcp</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker compose logs -f game-service</span>
+<span class="term-info">Logs en tiempo real del game-service...</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker compose down</span>
+<span class="term-info">Stopping all services...</span>
+
+<span class="term-prompt">$ </span><span class="term-cmd">docker compose down -v</span>
+<span class="term-error">⚠️  También elimina los volúmenes — ¡cuidado con la BD!</span></div>
+          </div>
+
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker compose up -d</code><p>Levanta todos los servicios en background. Construye imágenes si es necesario.</p></div>
+            <div class="cmd-card"><code>docker compose up --build</code><p>Fuerza la reconstrucción de todas las imágenes antes de arrancar.</p></div>
+            <div class="cmd-card"><code>docker compose down</code><p>Para y elimina contenedores y la red. Los volúmenes NO se eliminan.</p></div>
+            <div class="cmd-card"><code>docker compose ps</code><p>Estado de todos los servicios definidos en el compose.</p></div>
+            <div class="cmd-card"><code>docker compose logs -f api</code><p>Logs en tiempo real de un servicio específico.</p></div>
+            <div class="cmd-card"><code>docker compose exec api bash</code><p>Entra al contenedor del servicio "api" con una shell interactiva.</p></div>
+            <div class="cmd-card"><code>docker compose restart game-service</code><p>Reinicia solo un servicio específico sin tocar los demás.</p></div>
+            <div class="cmd-card"><code>docker compose scale game-service=3</code><p>Escala un servicio a 3 instancias (sin puerto fijo declarado).</p></div>
+          </div>
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-header"><div class="quiz-icon">⚡</div><div class="quiz-title">Mini Quiz — Módulo 6</div></div>
+          <div class="quiz-q" id="qq-5-0">
+            <p>En el <span class="inline-code">docker-compose.yml</span>, ¿qué hace la directiva <span class="inline-code">depends_on</span> con <span class="inline-code">condition: service_healthy</span>?</p>
+            <div class="quiz-options">
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-5-0', 'depends_on sí controla el orden de inicio; sin la condición solo espera que el contenedor arranque, no que esté listo.')"><div class="opt-letter">A</div> No tiene efecto, los contenedores se inician siempre en paralelo</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-5-0', 'La condición service_healthy espera el healthcheck, no solo que el proceso arranque.')"><div class="opt-letter">B</div> Espera que el contenedor arranque, pero no que esté listo para recibir conexiones</div>
+              <div class="quiz-opt" onclick="answer(this, true, 'qq-5-0', '¡Perfecto! Con service_healthy Docker espera que el HEALTHCHECK del servicio reporte "healthy" antes de iniciar el servicio dependiente. Esto evita que la app arranque antes de que MySQL esté listo.')"><div class="opt-letter">C</div> Espera que el healthcheck del servicio reporte "healthy" antes de iniciar el servicio dependiente</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-5-0', 'depends_on controla el orden de inicio, no de apagado.')"><div class="opt-letter">D</div> Define el orden en que se apagan los servicios al hacer docker compose down</div>
+            </div>
+            <div class="quiz-feedback" id="fb-qq-5-0"></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-5" onclick="completeModule(5)">✓ Marcar módulo como completado</button>
+      </div>
+
+      <!-- ===================== MODULE 6: ADVANCED ===================== -->
+      <div class="module-page" id="mod-6">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 07 — Producción</div>
+          <h1>Docker en Producción</h1>
+          <p>Registry privado, optimización de imágenes, seguridad y buenas prácticas para ambientes reales.</p>
+          <div class="mod-objectives">
+            <div class="objective-card">Publicar imágenes en Docker Hub</div>
+            <div class="objective-card">Registry privado</div>
+            <div class="objective-card">Seguridad de contenedores</div>
+            <div class="objective-card">Optimización avanzada</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Publicar en Docker Hub</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Docker Hub</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Login en Docker Hub</span>
+<span class="cmd">docker login</span>
+
+<span class="c"># Tagear la imagen con tu usuario/repo:version</span>
+<span class="cmd">docker tag</span> lingoplay-api:latest tuusuario/lingoplay-api:1.0.0
+<span class="cmd">docker tag</span> lingoplay-api:latest tuusuario/lingoplay-api:latest
+
+<span class="c"># Publicar ambos tags</span>
+<span class="cmd">docker push</span> tuusuario/lingoplay-api:1.0.0
+<span class="cmd">docker push</span> tuusuario/lingoplay-api:latest
+
+<span class="c"># Luego en cualquier servidor puedes descargarla:</span>
+<span class="cmd">docker pull</span> tuusuario/lingoplay-api:1.0.0</div>
+          </div>
+
+          <h3>Multi-arch build (para Mac M1/M2 y servidores Linux)</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — buildx multi-plataforma</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Crear un builder con soporte multi-arch</span>
+<span class="cmd">docker buildx create</span> <span class="n">--name</span> multiarch <span class="n">--use</span>
+
+<span class="c"># Construir y publicar para linux/amd64 + linux/arm64</span>
+<span class="cmd">docker buildx build</span> \
+  <span class="n">--platform</span> linux/amd64,linux/arm64 \
+  <span class="n">-t</span> tuusuario/lingoplay-api:latest \
+  <span class="n">--push</span> \
+  .</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Seguridad — Buenas prácticas</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>🔒  Usuario no-root</code><p>Nunca corras la app como root. Crea un usuario dedicado con USER en el Dockerfile.</p></div>
+            <div class="cmd-card"><code>🔒  Read-only filesystem</code><p>Usa --read-only en docker run. Monta como writable solo lo necesario con tmpfs.</p></div>
+            <div class="cmd-card"><code>🔒  Limita recursos</code><p>--memory=512m --cpus=1.0 evita que un contenedor consuma todos los recursos del host.</p></div>
+            <div class="cmd-card"><code>🔒  Secrets, no ENV</code><p>Para datos muy sensibles (contraseñas, tokens) usa Docker Secrets en lugar de variables de entorno.</p></div>
+            <div class="cmd-card"><code>🔒  Escaneo de vulnerabilidades</code><p>Usa docker scout cves mi-imagen o herramientas como Trivy para escanear vulnerabilidades.</p></div>
+            <div class="cmd-card"><code>🔒  Imágenes mínimas</code><p>Usa distroless o alpine. Menos paquetes = menos superficie de ataque. Evita :latest en producción.</p></div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Contenedor hardened</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="cmd">docker run -d</span> \
+  <span class="n">--name</span> lingoplay-api \
+  <span class="n">--memory</span> 512m \
+  <span class="n">--cpus</span> 1.0 \
+  <span class="n">--read-only</span> \
+  <span class="n">--tmpfs</span> /tmp \
+  <span class="n">--security-opt</span> no-new-privileges:true \
+  <span class="n">--cap-drop</span> ALL \
+  <span class="n">-p</span> 8080:8080 \
+  lingoplay-api:1.0.0</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Monitoreo y diagnóstico</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Monitoreo</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Uso de recursos en tiempo real</span>
+<span class="cmd">docker stats</span>
+
+<span class="c"># Ver los últimos 100 logs</span>
+<span class="cmd">docker logs</span> <span class="n">--tail</span> 100 <span class="n">-f</span> lingoplay-api
+
+<span class="c"># Ingresar y depurar dentro del contenedor</span>
+<span class="cmd">docker exec -it</span> lingoplay-api sh
+
+<span class="c"># Ver los procesos corriendo dentro del contenedor</span>
+<span class="cmd">docker top</span> lingoplay-api
+
+<span class="c"># Ver diferencias con la imagen original (archivos modificados)</span>
+<span class="cmd">docker diff</span> lingoplay-api
+
+<span class="c"># Exportar un contenedor como tar (backup)</span>
+<span class="cmd">docker export</span> lingoplay-api <span class="n">-o</span> backup.tar</div>
+          </div>
+        </div>
+
+        <div class="quiz-section">
+          <div class="quiz-header"><div class="quiz-icon">⚡</div><div class="quiz-title">Mini Quiz — Módulo 7</div></div>
+          <div class="quiz-q" id="qq-6-0">
+            <p>¿Cuál es la mejor práctica para manejar contraseñas y tokens en contenedores de producción?</p>
+            <div class="quiz-options">
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-6-0', 'Las ENV son visibles con docker inspect y pueden aparecer en logs. No son la opción más segura para producción.')"><div class="opt-letter">A</div> Variables de entorno en el Dockerfile con ENV</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-6-0', 'El código fuente en Git es el peor lugar para secrets, aunque muchas personas lo hacen por error.')"><div class="opt-letter">B</div> Hardcodeados directamente en el código fuente</div>
+              <div class="quiz-opt" onclick="answer(this, true, 'qq-6-0', '¡Correcto! Docker Secrets (en Swarm/Compose v3) o sistemas externos como HashiCorp Vault, AWS Secrets Manager, o Azure Key Vault son las formas seguras de gestionar credenciales.')"><div class="opt-letter">C</div> Docker Secrets o un gestor externo como Vault / AWS Secrets Manager</div>
+              <div class="quiz-opt" onclick="answer(this, false, 'qq-6-0', 'Los archivos en la imagen son visibles con docker history e inspeccionando las capas.')"><div class="opt-letter">D</div> En un archivo .env dentro de la imagen Docker</div>
+            </div>
+            <div class="quiz-feedback" id="fb-qq-6-0"></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-6" onclick="completeModule(6)">✓ Marcar módulo como completado</button>
+      </div>
+
+      <!-- ===================== MODULE 7: CHEATSHEET ===================== -->
+      <div class="module-page" id="mod-7">
+        <div class="mod-hero">
+          <div class="mod-hero-tag">Módulo 08 — Referencia</div>
+          <h1>Cheat Sheet — Referencia rápida</h1>
+          <p>Todos los comandos esenciales de Docker en un solo lugar. Guárdalo como referencia.</p>
+        </div>
+
+        <div class="section">
+          <h2>Contenedores</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker run -d -p 8080:80 nginx</code><p>Corre nginx en background, mapeando puerto 8080 del host al 80 del contenedor.</p></div>
+            <div class="cmd-card"><code>docker run -it --rm ubuntu bash</code><p>Corre Ubuntu interactivo. Se elimina automáticamente al salir.</p></div>
+            <div class="cmd-card"><code>docker ps -a</code><p>Lista todos los contenedores (corriendo + detenidos).</p></div>
+            <div class="cmd-card"><code>docker stop $(docker ps -q)</code><p>Para todos los contenedores en ejecución de una vez.</p></div>
+            <div class="cmd-card"><code>docker rm $(docker ps -aq)</code><p>Elimina todos los contenedores detenidos.</p></div>
+            <div class="cmd-card"><code>docker exec -it nombre bash</code><p>Shell interactiva dentro de un contenedor en ejecución.</p></div>
+            <div class="cmd-card"><code>docker logs -f --tail 100 nombre</code><p>Últimos 100 logs en tiempo real.</p></div>
+            <div class="cmd-card"><code>docker cp archivo.txt nombre:/app/</code><p>Copia un archivo del host al contenedor.</p></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Imágenes</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker build -t mi-app:1.0 .</code><p>Construye una imagen desde el Dockerfile del directorio actual.</p></div>
+            <div class="cmd-card"><code>docker build --no-cache -t mi-app .</code><p>Construye sin usar caché (reconstruye todo desde cero).</p></div>
+            <div class="cmd-card"><code>docker images</code><p>Lista todas las imágenes locales con tamaño y fecha.</p></div>
+            <div class="cmd-card"><code>docker pull node:20-alpine</code><p>Descarga una imagen sin ejecutarla.</p></div>
+            <div class="cmd-card"><code>docker push usuario/repo:tag</code><p>Sube una imagen al registry (Docker Hub u otro).</p></div>
+            <div class="cmd-card"><code>docker tag fuente destino:tag</code><p>Crea un alias/tag para una imagen existente.</p></div>
+            <div class="cmd-card"><code>docker history mi-imagen</code><p>Ve las capas de una imagen y su tamaño.</p></div>
+            <div class="cmd-card"><code>docker rmi $(docker images -q)</code><p>Elimina todas las imágenes locales (¡cuidado!).</p></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Volúmenes y Redes</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker volume create mi-vol</code><p>Crea un volumen nombrado.</p></div>
+            <div class="cmd-card"><code>docker volume ls && docker volume prune</code><p>Lista y limpia volúmenes sin usar.</p></div>
+            <div class="cmd-card"><code>docker network create mi-red</code><p>Crea una red bridge personalizada.</p></div>
+            <div class="cmd-card"><code>docker network connect mi-red cont1</code><p>Conecta un contenedor existente a una red.</p></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Docker Compose</h2>
+          <div class="cmd-grid">
+            <div class="cmd-card"><code>docker compose up -d</code><p>Levanta todos los servicios en background.</p></div>
+            <div class="cmd-card"><code>docker compose up --build</code><p>Rebuild + up. Para cuando cambias el Dockerfile.</p></div>
+            <div class="cmd-card"><code>docker compose down</code><p>Para y elimina contenedores y redes (no volúmenes).</p></div>
+            <div class="cmd-card"><code>docker compose down -v</code><p>Igual pero también elimina volúmenes. ¡Borra la BD!</p></div>
+            <div class="cmd-card"><code>docker compose logs -f servicio</code><p>Logs en tiempo real de un servicio específico.</p></div>
+            <div class="cmd-card"><code>docker compose exec servicio sh</code><p>Shell dentro de un servicio del compose.</p></div>
+            <div class="cmd-card"><code>docker compose restart servicio</code><p>Reinicia solo un servicio.</p></div>
+            <div class="cmd-card"><code>docker compose config</code><p>Valida y muestra la configuración final del compose.</p></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Limpieza del sistema</h2>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang">bash — Limpiar recursos</div>
+              <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            </div>
+            <div class="code-content"><span class="c"># Eliminar contenedores detenidos</span>
+<span class="cmd">docker container prune</span>
+
+<span class="c"># Eliminar imágenes sin tag (dangling)</span>
+<span class="cmd">docker image prune</span>
+
+<span class="c"># Eliminar volúmenes sin usar</span>
+<span class="cmd">docker volume prune</span>
+
+<span class="c"># Eliminar redes sin usar</span>
+<span class="cmd">docker network prune</span>
+
+<span class="c"># LIMPIEZA TOTAL: contenedores, imágenes sin usar, redes, caché de build</span>
+<span class="cmd">docker system prune -a</span>
+
+<span class="c"># Ver cuánto espacio ocupa Docker</span>
+<span class="cmd">docker system df</span></div>
+          </div>
+        </div>
+
+        <button class="complete-btn" id="cbtn-7" onclick="completeModule(7)">✓ Completar curso</button>
+      </div>
+
+      <!-- COMPLETION SCREEN -->
+      <div class="module-page" id="mod-8">
+        <div class="completion-screen">
+          <div class="completion-icon">🐳</div>
+          <h1>¡Curso completado!</h1>
+          <p>Dominaste Docker desde los fundamentos hasta producción. Ahora puedes containerizar cualquier aplicación.</p>
+
+          <div class="cert-box">
+            <div class="cert-title">Certificado de finalización</div>
+            <div class="cert-name">Docker — Curso Completo</div>
+            <div class="cert-sub">8 módulos · Imágenes · Volúmenes · Redes · Compose · Producción</div>
+            <div style="margin-top: 16px; font-size: 22px;">🎉 🐳 🚀</div>
+          </div>
+
+          <div class="cmd-grid" style="max-width:700px; margin: 0 auto 32px;">
+            <div class="cmd-card"><code>📚  Próximos pasos</code><p>Kubernetes (K8s): orquestación a escala de producción para LingoPlay.</p></div>
+            <div class="cmd-card"><code>🔄  CI/CD</code><p>Automatiza el build y deploy de tus imágenes con GitHub Actions.</p></div>
+            <div class="cmd-card"><code>🔍  Docker Scout</code><p>Escaneo de vulnerabilidades integrado en Docker Desktop.</p></div>
+            <div class="cmd-card"><code>⚡  Docker Swarm</code><p>Orquestación nativa de Docker para clusters de servidores.</p></div>
+          </div>
+
+          <button class="complete-btn" style="max-width: 400px; margin: 0 auto;" onclick="restartCourse()">
+            ↺ Repasar desde el inicio
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+</div>
+
+<script>
+const modules = [
+  { title: "¿Qué es Docker?",     tag: "intro"    },
+  { title: "Instalación",          tag: "setup"    },
+  { title: "Dockerfile",           tag: "build"    },
+  { title: "Volúmenes",            tag: "data"     },
+  { title: "Redes",                tag: "network"  },
+  { title: "Docker Compose",       tag: "compose"  },
+  { title: "Producción",           tag: "prod"     },
+  { title: "Cheat Sheet",          tag: "ref"      },
+];
+
+let current = 0;
+let completed = new Set();
+
+function buildSidebar() {
+  const list = document.getElementById('modules-list');
+  list.innerHTML = modules.map((m, i) => `
+    <button class="module-btn ${i === 0 ? 'active' : ''}" id="mbtn-${i}" onclick="goTo(${i})">
+      <div class="mod-num">${completed.has(i) ? '✓' : (i+1)}</div>
+      <div class="mod-title">${m.title}</div>
+      <div class="mod-tag">${m.tag}</div>
+    </button>
+  `).join('');
+}
+
+function updateSidebar() {
+  modules.forEach((_, i) => {
+    const btn = document.getElementById(`mbtn-${i}`);
+    if (!btn) return;
+    btn.className = `module-btn ${i === current ? 'active' : ''} ${completed.has(i) ? 'completed' : ''}`;
+    btn.querySelector('.mod-num').textContent = completed.has(i) ? '✓' : (i+1);
+  });
+}
+
+function updateProgress() {
+  const pct = Math.round((completed.size / modules.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+}
+
+function goTo(idx) {
+  document.getElementById(`mod-${current}`).classList.remove('active');
+  document.getElementById(`mbtn-${current}`)?.classList.remove('active');
+  current = idx;
+  document.getElementById(`mod-${current}`).classList.add('active');
+  document.getElementById(`mbtn-${current}`)?.classList.add('active');
+  document.getElementById('top-mod-name').textContent = modules[idx]?.title || 'Fin';
+  document.getElementById('btn-prev').disabled = (current === 0);
+  document.getElementById('btn-next').textContent = (current >= modules.length - 1) ? 'Finalizar →' : 'Siguiente →';
+  document.getElementById('main').scrollTo({ top: 0, behavior: 'smooth' });
+  updateSidebar();
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next < 0 || next > modules.length) return;
+  if (next === modules.length) {
+    goTo(8); // completion screen
+    document.getElementById('btn-next').disabled = true;
+    return;
+  }
+  goTo(next);
+}
+
+function completeModule(idx) {
+  completed.add(idx);
+  const btn = document.getElementById(`cbtn-${idx}`);
+  btn.textContent = '✓ ¡Módulo completado!';
+  btn.classList.add('done');
+  btn.disabled = true;
+  updateSidebar();
+  updateProgress();
+  setTimeout(() => navigate(1), 800);
+}
+
+function restartCourse() {
+  completed.clear();
+  document.getElementById('mod-8').classList.remove('active');
+  buildSidebar();
+  updateProgress();
+  goTo(0);
+  document.getElementById('btn-next').disabled = false;
+}
+
+function answer(el, correct, qId, msg) {
+  const container = el.closest('.quiz-q');
+  container.querySelectorAll('.quiz-opt').forEach(o => {
+    o.style.pointerEvents = 'none';
+  });
+  el.classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) {
+    container.querySelectorAll('.quiz-opt').forEach(o => {
+      if (o !== el) {
+        const letter = o.querySelector('.opt-letter').textContent;
+      }
+    });
+  }
+  const fb = document.getElementById(`fb-${qId}`);
+  fb.textContent = (correct ? '✓ ' : '✗ ') + msg;
+  fb.className = `quiz-feedback show ${correct ? 'correct' : 'wrong'}`;
+}
+
+function copyCode(btn) {
+  const block = btn.closest('.code-block');
+  const code = block.querySelector('.code-content').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = '¡Copiado!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+buildSidebar();
+updateProgress();
+goTo(0);
+</script>
+</body>
+</html>
